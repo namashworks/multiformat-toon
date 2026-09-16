@@ -1,95 +1,82 @@
-# 🎒 Multi-Format to TOON Converter
+# Multi-Format to TOON Converter
 
-**Cut your LLM token costs by 30-60%** — Convert JSON, CSV, Excel, YAML, XML, and TOML to [TOON format](https://github.com/johannschopplich/toon) for efficient prompt engineering.
+A Streamlit application that parses JSON, CSV, Excel, YAML, XML, and TOML into Python data, then encodes it as TOON (Token-Oriented Object Notation). Inspect the parsed data, compare character counts, and download either JSON or TOON.
 
-![License](https://img.shields.io/badge/license-MIT-blue)
-![Python](https://img.shields.io/badge/python-3.8+-blue)
+**Status:** demonstration app. The comparison measures characters in a formatted JSON representation and TOON output. Model token counts, API cost savings, and conversion fidelity are not benchmarked here.
 
-## ✨ Features
+## Run locally
 
-- 🔄 **6 Input Formats**: JSON, CSV, Excel, YAML, XML, TOML
-- 📉 **30-60% Token Reduction** vs JSON
-- 🎨 **Interactive UI** with live preview
-- 📊 **Visual Comparisons** and metrics
-- ⚙️ **Customizable Options**: delimiters, indentation, length markers
-
-## 🚀 Quick Start
+Create and activate a Python virtual environment, then run:
 
 ```bash
-# Clone the repository
-git clone https://github.com/namashworks/Json-to-Toon-converter.git
-cd toon-converter
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Run the app
-streamlit run JSON-TOON-converter.py
+git clone https://github.com/namashworks/multiformat-toon.git
+cd multiformat-toon
+python -m pip install -r requirements.txt
+python -m streamlit run multi_format_toon_converter.py
 ```
 
-Open your browser to `http://localhost:8501`
+Open `http://localhost:8501` and select **JSON Sample**, **CSV Sample**, or upload a file. No model API key is required for conversion.
 
-## 📦 Supported Formats
+## Input formats
 
-| Format | Extension | Use Case |
-|--------|-----------|----------|
-| JSON | `.json` | APIs, configurations |
-| CSV | `.csv` | Tabular data |
-| Excel | `.xlsx`, `.xls` | Spreadsheets |
-| YAML | `.yaml`, `.yml` | Config files |
-| XML | `.xml` | Legacy data |
-| TOML | `.toml` | Python configs |
+| Format | Extensions | Parser and behavior |
+|---|---|---|
+| JSON | `.json` | Python `json`; decoded as UTF-8 |
+| CSV | `.csv` | pandas; rows become records and column types are inferred |
+| Excel | `.xlsx` | pandas with `openpyxl`; the first sheet becomes records |
+| YAML | `.yaml`, `.yml` | PyYAML `safe_load` |
+| XML | `.xml` | A simplified ElementTree mapping |
+| TOML | `.toml` | Python `tomllib`, with `tomli` as a fallback |
 
-## 💡 Why TOON?
+The uploader also accepts `.xls`, but the required legacy Excel reader is not in `requirements.txt`. Use `.xlsx` with the supplied dependencies.
 
-**Before (JSON - 177 chars):**
-```json
-{"users": [
-  {"id": 1, "name": "Alice", "age": 30},
-  {"id": 2, "name": "Bob", "age": 25}
-]}
+## Workflow
+
+1. Upload a supported file or load a sample.
+2. Inspect the **Parsed Data (JSON)** tab to check the parser's interpretation.
+3. Select indentation, delimiter, and length-marker options. CSV and Excel records can optionally be wrapped under a configurable key such as `data`.
+4. Compare character counts and download the `.toon` or `.json` result.
+
+```text
+Input file -> Format parser -> Python data -> python-toon -> Download
+                                   |
+                                   +-> Formatted JSON -> Size comparison
 ```
 
-**After (TOON - 85 chars - 52% reduction):**
+## What the metrics mean
+
+The application calculates:
+
+```python
+json_str = json.dumps(parsed_data, indent=2)
+reduction = 100 * (1 - len(toon_output) / len(json_str))
 ```
-users[2,]{id,name,age}:
-1,Alice,30
-2,Bob,25
-```
 
-Perfect for:
-- 🤖 LLM API cost optimization
-- 📝 Efficient prompt engineering
-- 🎯 Context window maximization
+The baseline is formatted JSON generated from the parsed data, not the original CSV, spreadsheet, or other uploaded file. This comparison does not measure file compression, bytes, model tokens, or API costs.
 
-## 🛠️ Usage
+Evaluate token savings with the target model's tokenizer, including a compact JSON baseline, and verify task accuracy before choosing a prompt format. No fixed percentage saving is established by this repository. The UI still contains general token-saving language; only character counts are calculated.
 
-1. **Upload** any supported file format
-2. **Adjust** conversion settings in sidebar
-3. **Compare** original vs TOON sizes
-4. **Download** your optimized `.toon` file
+## Conversion limits
 
-Or try the built-in sample data for a quick demo!
+- CSV and Excel parsing can infer types and missing values. Identifiers with leading zeros, dates, and missing values need explicit review.
+- Excel conversion reads the first sheet's values; workbook formatting and a complete workbook round trip are outside its scope.
+- The XML parser is simplified: a text-bearing leaf returns its text before its attributes, and mixed-content tails are not preserved. It is not a lossless XML converter.
+- Some parser outputs, such as date objects, may fail during JSON serialization or TOON encoding.
+- Conversion runs in memory. The repository does not include large-file benchmarks, automated tests, or round-trip validation.
+- Dependencies are unpinned; a tested compatibility matrix and a license file are not included.
 
-## 📚 Resources
+## Project files
 
-- [TOON Specification](https://github.com/johannschopplich/toon/blob/main/SPEC.md)
-- [python-toon Library](https://github.com/xaviviro/python-toon)
-- [Streamlit Documentation](https://docs.streamlit.io)
+| File | Purpose |
+|---|---|
+| [multi_format_toon_converter.py](multi_format_toon_converter.py) | Parsers, Streamlit interface, encoding, and downloads |
+| [requirements.txt](requirements.txt) | Python dependencies |
+| [readme.md](readme.md) | Setup and project scope |
 
-## 🤝 Contributing
+## Credits and feedback
 
-Contributions welcome! Open an issue or submit a PR.
+Built with [Streamlit](https://streamlit.io), pandas, and the [python-toon encoder](https://github.com/xaviviro/python-toon). See the [TOON format project](https://github.com/johannschopplich/toon) for the format specification.
 
-## 📄 License
+[Report an issue](https://github.com/namashworks/multiformat-toon/issues) with a small non-sensitive input, selected options, and the expected parsed data or output.
 
-MIT License - feel free to use in your projects!
-
-## 🙏 Credits
-
-- [TOON Format](https://github.com/johannschopplich/toon) by Johann Schopplich
-- [python-toon](https://github.com/xaviviro/python-toon) by Xavier Virolés
-
----
-
-**Made with ❤️ for efficient LLM prompting**
+Built by [Namash Aggarwal](https://github.com/namashworks).
